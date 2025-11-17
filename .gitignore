@@ -1,0 +1,43 @@
+# Configuration locale
+config/database.php
+config/config.php
+config/mail.php
+
+# Uploads
+public/uploads/
+public/uploads/posts/
+public/uploads/profiles/
+public/uploads/covers/
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+tmp/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+
+# Composer
+vendor/
+composer.lock
+
+# Sessionsphp_sessions/
+sessions/
+
+# Backups
+*.bak
+*.sql.bak
+backup/
