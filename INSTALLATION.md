@@ -1,84 +1,129 @@
 # Guide d'installation - Lcok
 
+Ce guide vous aidera à installer et à lancer le projet Lcok sur votre machine locale.
+
 ## Prérequis
 
-- PHP 7.4 ou supérieur
-- MySQL 5.7 ou supérieur
-- Apache avec mod_rewrite activé
+- **PHP 7.4** ou supérieur
+- **MySQL 5.7** ou supérieur
+- **Node.js LTS** (incluant npm)
+- **pnpm** (gestionnaire de paquets Node.js)
 
-## Étapes d'installation
+Si vous n'avez pas pnpm, installez-le globalement via npm :
 
-### 1. Cloner le repository
+bash
 
-\`\`\`bash
-git clone https://github.com/Eather84/Lcok.git
-cd Lcok
-\`\`\`
+```npm install -g pnpm=
 
-### 2. Copier les fichiers de configuration
+```
 
-\`\`\`bash
-cp config/database.example.php config/database.php
-cp config/config.example.php config/config.php
-cp config/mail.example.php config/mail.php
-\`\`\`
+                            ----------------------------------- ETAPES D'INSTALLATION -----------------------------------
+    1. Cloner le repository
 
-### 3. Éditer les fichiers de configuration
+    2. Configurer le Backend (PHP)
+        a. Copier les fichiers de configuration :
+            Créez vos fichiers de configuration personnels à partir des exemples fournis.
 
-Ouvrez les fichiers avec votre éditeur préféré et remplissez vos données :
+                cp config/database.example.php config/database.php
+                cp config/config.example.php config/config.php
+                cp config/mail.example.php config/mail.php
 
-**config/database.php :**
-- DB_HOST : localhost (ou votre serveur MySQL)
-- DB_USER : root (ou votre utilisateur MySQL)
-- DB_PASS : votre mot de passe MySQL
-- DB_NAME : lcok_social
+        b. Éditer les fichiers de configuration :*
+            Ouvrez les fichiers .php nouvellement créés et mettez à jour les informations :
 
-**config/config.php :**
-- SITE_URL : http://localhost:8000 (ou votre domaine)
+                . config/database.php :
+                    . DB_HOST : L'hôte de votre serveur MySQL (ex: localhost)
+                    . DB_USER : Votre nom d'utilisateur MySQL (ex: root)
+                    . DB_PASS : Votre mot de passe MySQL
+                    . DB_NAME : Le nom de la base de données (ex: lcok_social)
 
-**config/mail.php :** (optionnel pour tester)
-- Laissez par défaut ou configurez Gmail/autre SMTP
+                . config/config.php :
+                    .SITE_URL : L'URL de base de votre backend (ex: http://localhost:8000)
 
-### 4. Créer la base de données
+    3. Installer le Frontend (Next.js) :
+        Installez les dépendances du projet frontend avec pnpm.
 
-\`\`\`bash
-mysql -u root -p
-CREATE DATABASE lcok_social;
-EXIT;
-\`\`\`
+            pnpm install
 
-### 5. Initialiser les tables
+    4. Créer et initialiser la base de données.
+        a. Créer la base de données
+            Connectez-vous à votre client MySQL (ligne de commande, phpMyAdmin, etc.) et créez la base de données avec le nom que vous avez défini dans config/database.php.
 
-\`\`\`bash
-php init_database.php
-\`\`\`
+                CREATE DATABASE IF NOT EXISTS lcok_social;
 
-### 6. Lancer le serveur
+        b. Exécutez le script SQL Utilisez la base de données nouvellement créée et exécutez le script SQL ci-dessous pour créer toutes les tables nécessaires.
 
-\`\`\`bash
-php -S localhost:8000 -t public
-\`\`\`
+            USE lcok_social;
 
-### 7. Accéder au site
+            CREATE TABLE `users` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `username` VARCHAR(50) NOT NULL UNIQUE,
+                `email` VARCHAR(100) NOT NULL UNIQUE,
+                `password` VARCHAR(255) NOT NULL,
+                `profile_picture` VARCHAR(255) DEFAULT 'default.jpg',
+                `cover_photo` VARCHAR(255) DEFAULT 'default_cover.jpg',
+                `bio` TEXT,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                `is_verified` BOOLEAN DEFAULT 0,
+                `verification_token` VARCHAR(255)
+                );
 
-Ouvrez votre navigateur : http://localhost:8000
+            CREATE TABLE `posts` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `user_id` INT NOT NULL,
+                `content` TEXT NOT NULL,
+                `image_url` VARCHAR(255),
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+                );
 
----
+            CREATE TABLE `comments` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `post_id` INT NOT NULL,
+                `user_id` INT NOT NULL,
+                `content` TEXT NOT NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (`post_id`) REFERENCES `posts`(`id`) ON DELETE CASCADE,
+                FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+                );
 
-## Dépannage
+            CREATE TABLE `likes` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `post_id` INT NOT NULL,
+                `user_id` INT NOT NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (`post_id`, `user_id`),
+                FOREIGN KEY (`post_id`) REFERENCES `posts`(`id`) ON DELETE CASCADE,
+                FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+                );
 
-**Erreur "Connection refused"**
-- Vérifiez que MySQL est en cours d'exécution
-- Vérifiez les identifiants dans config/database.php
+            CREATE TABLE `followers` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `follower_id` INT NOT NULL,
+                `following_id` INT NOT NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (`follower_id`, `following_id`),
+                FOREIGN KEY (`follower_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+                FOREIGN KEY (`following_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+                );
 
-**Erreur 404**
-- Vérifiez que .htaccess est bien dans le dossier public/
-- Vérifiez que mod_rewrite est activé
 
-**Fichiers config manquants**
-- Copiez les fichiers .example.php et éditez-les
+                            ----------------------------------- LENCEMENT DE L'APPLICATION -----------------------------------
 
----
+Pour faire fonctionner l'application, vous devez lancer le serveur backend (PHP) et le serveur frontend (Next.js) dans deux "terminaux" séparés.
 
-Besoin d'aide ? Consultez le README.md
-\`\`\`
+    1. Lancer le Server Backend (PHP)
+        Depuis la racine du projet, lancez le serveur de développement PHP qui servira l'API.
+
+            php -S localhost:8000 -t public
+
+        Votre API sera accessible à l'adresse http://localhost:8000.
+
+    2. Lancer le Server Frontend (Next.js)
+        Depuis la racine du projet, lancez le serveur de développement Next.js.
+
+            pnpm run dev
+
+        Votre application sera accessible à l'adresse http://localhost:3000.
+
+Vous pouvez maintenant ouvrir http://localhost:3000 dans votre navigateur pour utiliser Lcok !
